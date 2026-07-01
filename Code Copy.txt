@@ -1,0 +1,90 @@
+import streamlit as st
+import pandas as pd
+
+from google import genai
+
+# -----------------------------
+# Page Configuration
+# -----------------------------
+st.set_page_config(
+    page_title="AI Sales Intelligence Dashboard",
+    layout="wide"
+)
+
+st.title("🚗 AI Sales Intelligence Dashboard")
+st.write("AI-Powered Business Intelligence Application")
+
+# -----------------------------
+# Load Dataset
+# -----------------------------
+df = pd.read_csv("car_prices.csv")
+
+# -----------------------------
+# KPI Calculations
+# -----------------------------
+total_revenue = df["sellingprice"].sum()
+total_vehicles = len(df)
+average_price = df["sellingprice"].mean()
+total_brands = df["make"].nunique()
+total_sellers = df["seller"].nunique()
+
+# -----------------------------
+# KPI Cards
+# -----------------------------
+col1, col2, col3, col4, col5 = st.columns(5)
+
+col1.metric("💰 Revenue", f"${total_revenue:,.0f}")
+col2.metric("🚗 Vehicles", f"{total_vehicles:,}")
+col3.metric("💵 Avg Price", f"${average_price:,.0f}")
+col4.metric("🏷 Brands", total_brands)
+col5.metric("🏢 Sellers", f"{total_sellers:,}")
+
+st.subheader("📊 Top 10 Brands by Revenue")
+
+brand_revenue = (
+    df.groupby("make")["sellingprice"]
+    .sum()
+    .sort_values(ascending=False)
+    .head(10)
+)
+
+st.bar_chart(brand_revenue)
+
+st.subheader("🤖 AI Business Analysis")
+
+if st.button("Analyze with AI"):
+
+    client = genai.Client(api_key="GEMINI_API_KEY")
+
+    summary = f"""
+    Total Revenue: ${total_revenue:,.0f}
+    Total Vehicles Sold: {total_vehicles:,}
+    Average Selling Price: ${average_price:,.2f}
+    Total Brands: {total_brands}
+    Total Sellers: {total_sellers:,}
+    """
+
+    prompt = f"""
+    You are a Senior Business Analyst.
+
+    Analyze these business KPIs.
+
+    Generate:
+
+    1. Executive Summary
+
+    2. Top 3 Business Insights
+
+    3. Top 3 Business Recommendations
+
+    Business Data:
+
+    {summary}
+    """
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+
+    st.write(response.text)
